@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36717.8 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ReiMacroRunner", "ReiMacroRunner.csproj", "{E2234711-6E61-414D-A408-9BC03D87BBAC}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{E2234711-6E61-414D-A408-9BC03D87BBAC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E2234711-6E61-414D-A408-9BC03D87BBAC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E2234711-6E61-414D-A408-9BC03D87BBAC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E2234711-6E61-414D-A408-9BC03D87BBAC}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {24425D3A-9DF4-473D-81D1-1EEAEE1FA548}
+	EndGlobalSection
+EndGlobal

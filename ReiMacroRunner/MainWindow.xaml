@@ -1,0 +1,34 @@
+﻿<Window
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:ReiMacroRunner"
+        xmlns:Controls="clr-namespace:ReiMacroRunner.Controls" x:Class="ReiMacroRunner.MainWindow"
+        mc:Ignorable="d"
+        Title="MainWindow" Height="450" Width="800">
+    <Grid>
+        <Grid.Background>
+            <SolidColorBrush Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}"/>
+        </Grid.Background>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="auto"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Background="#0DFFFFFF">
+            <Button Content="Add Script" Click="AddMacro_Click" Margin="0,0,6,0"/>
+            <Button Content="Clear" Click="ClearLog_Click" Margin="0,0,6,0"/>
+        </StackPanel>
+        
+        <StackPanel x:Name="MacroList" Grid.Row="1" Background="#0DFFFFFF">
+            <Button Click="RunBatchScriptButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Generate Projects" VerticalContentAlignment="Stretch" VerticalAlignment="Stretch"/>
+        </StackPanel>
+        <Controls:LogViewerControl x:Name="LogViewer" Grid.Row="1" Grid.Column="1"/>
+
+    </Grid>
+</Window>
