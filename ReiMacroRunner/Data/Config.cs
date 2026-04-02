@@ -7,5 +7,8 @@ namespace ReiMacroRunner.Data
     {
         [JsonProperty]
         public IEnumerable<BatchMacro> BatchMacros { get; set; } = [];
+
+        [JsonProperty]
+        public IEnumerable<PythonScriptMacro> PythonMacros { get; set; } = [];
     }
 }

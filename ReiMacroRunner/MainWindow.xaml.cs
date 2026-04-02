@@ -11,7 +11,7 @@ namespace ReiMacroRunner
 {
     public partial class MainWindow : Window
     {
-        private Thread? batchScriptThread;
+        public static Thread? MacroThread;
 
         // Config
         private string ConfigFilePath { get; set; }
@@ -62,7 +62,20 @@ namespace ReiMacroRunner
                     Margin = new Thickness(0,0,6,0),
                     DataContext = macro.FilePath
                 };
-                macroButton.Click += RunBatchScriptButton_Click;
+                macroButton.Click += macro.Macro_OnClick;
+
+                MacroList.Children.Add(macroButton);
+            }
+
+            foreach (var macro in Config.PythonMacros)
+            {
+                var macroButton = new Button
+                {
+                    Content = macro.Name,
+                    Margin = new Thickness(0, 0, 6, 0),
+                    DataContext = macro.FilePath
+                };
+                macroButton.Click += macro.Macro_OnClick;
 
                 MacroList.Children.Add(macroButton);
             }
@@ -70,22 +83,12 @@ namespace ReiMacroRunner
 
         private void RunBatchScriptButton_Click(object sender, RoutedEventArgs e)
         {
-            if (batchScriptThread?.IsAlive == true)
-                return;
+            
+        }
 
-            var button = sender as Button;
-            if (button == null)
-                return;
-
-            var filePath = button.DataContext as string;
-            if (filePath == null)
-                return;
-
-            batchScriptThread = new Thread(() =>
-            {
-                RunBatchScript(filePath);
-            });
-            batchScriptThread.Start();
+        private void RunPythonScriptButton_Click(object sender, RoutedEventArgs e)
+        {
+            
         }
 
         public void ClearLog_Click(object sender, RoutedEventArgs e)
@@ -103,36 +106,5 @@ namespace ReiMacroRunner
                 MessageBoxImage.Question
                 );
         }
-
-        public void RunBatchScript(string filePath)
-        {
-            var processInfo = new ProcessStartInfo($"{filePath}")
-            {
-                CreateNoWindow = true,
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-            };
-
-            var process = Process.Start(processInfo);
-            if (process == null)
-                return;
-
-            LogViewer.Clear();
-
-            // Pipe the process output
-            process.OutputDataReceived += (sender, e) => LogViewer.WriteLine(e.Data);
-            process.BeginOutputReadLine();
-            
-            process.ErrorDataReceived += (sender, e) => LogViewer.WriteLine(e.Data);
-            process.BeginErrorReadLine();
-
-            process.WaitForExit();
-
-            Debug.WriteLine("ExitCode: {0}", process.ExitCode);
-            process.Close();
-        }
-
-        
     }
 }
