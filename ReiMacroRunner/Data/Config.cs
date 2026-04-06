@@ -6,6 +6,6 @@ namespace ReiMacroRunner.Data
     public class Config
     {
         [JsonProperty]
-        public IEnumerable<BatchMacro> BatchMacros { get; set; } = [];
+        public string ScriptsFolderPath { get; set; } = string.Empty;
     }
 }
