@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using ReiMacroRunner.Data;
+using System.Diagnostics;
 using System.Windows.Controls;
 
 namespace ReiMacroRunner.Controls
@@ -8,6 +9,8 @@ namespace ReiMacroRunner.Controls
         public LogViewerControl()
         {
             InitializeComponent();
+
+            MacroLogger.LogInformationEvent += WriteLine;
         }
 
         public void Clear()

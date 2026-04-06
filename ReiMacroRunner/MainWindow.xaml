@@ -12,23 +12,36 @@
             <SolidColorBrush Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}"/>
         </Grid.Background>
         <Grid.RowDefinitions>
-            <RowDefinition Height="auto"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition Height="auto"/>  <!-- Menu bar -->
+            <RowDefinition Height="auto"/>  <!-- Button bar -->
+            <RowDefinition Height="*"/>     <!-- Content -->
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="auto"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <StackPanel Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Background="#0DFFFFFF">
-            <Button Content="Add Script" Click="AddMacro_Click" Margin="0,0,6,0"/>
+        <Menu Grid.Row="0">
+            <MenuItem Header="_File">
+                <MenuItem Header="_New"/>
+            </MenuItem>
+            <MenuItem Header="_Edit">
+
+            </MenuItem>
+            <MenuItem Header="_View">
+                
+            </MenuItem>
+        </Menu>
+
+        <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Background="#0DFFFFFF">
+            <Button Content="Reload Scripts" Click="LoadScripts_Click" Margin="0,0,6,0"/>
             <Button Content="Clear" Click="ClearLog_Click" Margin="0,0,6,0"/>
         </StackPanel>
-        
-        <StackPanel x:Name="MacroList" Grid.Row="1" Background="#0DFFFFFF">
-            <Button Click="RunBatchScriptButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Generate Projects" VerticalContentAlignment="Stretch" VerticalAlignment="Stretch"/>
+
+        <StackPanel x:Name="MacroList" Grid.Row="2" Background="#0DFFFFFF">
+            <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Generate Projects" VerticalContentAlignment="Stretch" VerticalAlignment="Stretch"/>
         </StackPanel>
-        <Controls:LogViewerControl x:Name="LogViewer" Grid.Row="1" Grid.Column="1"/>
+        <Controls:LogViewerControl x:Name="LogViewer" Grid.Row="2" Grid.Column="1"/>
 
     </Grid>
 </Window>
