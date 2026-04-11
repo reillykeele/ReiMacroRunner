@@ -87,12 +87,13 @@ namespace ReiMacroRunner
         {
             string scriptsPath = Config.ScriptsFolderPath;
 
-            MacroLogger.LogInformation($"Loading scripts from {scriptsPath}");
-
             if (scriptsPath == string.Empty)
             {
                 MacroLogger.LogInformation("Scripts folder isn't defined in the config.json!");
+                return;
             }
+
+            MacroLogger.LogInformation($"Loading scripts from {scriptsPath}");
 
             // Make sure the assembly is unloaded
             MacroAssemblyContext?.Unload();
