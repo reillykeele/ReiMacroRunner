@@ -221,7 +221,8 @@ namespace ReiMacroRunner
                 var macroButton = new Button
                 {
                     Content = macro.Name,
-                    Margin = new Thickness(0, 0, 6, 0),
+                    Margin = new Thickness(0, 0, 0, 0),
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
                     DataContext = macro
                 };
                 macroButton.Click += MacroMacro_OnClick;

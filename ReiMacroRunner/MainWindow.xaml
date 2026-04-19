@@ -6,7 +6,7 @@
         xmlns:local="clr-namespace:ReiMacroRunner"
         xmlns:Controls="clr-namespace:ReiMacroRunner.Controls" x:Class="ReiMacroRunner.MainWindow"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
+        Title="Macro Runner" Height="450" Width="800">
     <Grid>
         <Grid.Background>
             <SolidColorBrush Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}"/>
