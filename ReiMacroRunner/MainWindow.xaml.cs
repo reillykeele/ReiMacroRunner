@@ -1,5 +1,6 @@
 ﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.Win32;
 using Newtonsoft.Json;
 using ReiMacroRunner.Data;
 using System.Data;
@@ -85,6 +86,8 @@ namespace ReiMacroRunner
 
         public void LoadScripts()
         {
+            LogViewer.Clear();
+
             string scriptsPath = Config.ScriptsFolderPath;
 
             if (scriptsPath == string.Empty)
@@ -105,9 +108,19 @@ namespace ReiMacroRunner
                 GC.WaitForPendingFinalizers();
             }
 
-            var assemblyPath = CompileScriptAssembly(scriptsPath);
-            if (assemblyPath == string.Empty)
+            string? assemblyPath = null;
+            try
+            {
+                assemblyPath = CompileScriptAssembly(scriptsPath);
+
+                if (string.IsNullOrEmpty(assemblyPath))
+                    return;
+            }
+            catch (Exception e)
+            {
+                MacroLogger.LogInformation($"{e.Message}");
                 return;
+            }
 
             // Load the assembly
             MacroAssemblyContext = new MacroAssemblyLoadContext();
@@ -194,9 +207,14 @@ namespace ReiMacroRunner
             return assemblyPath;
         }
 
-        void UpdateMacros()
+        void ClearMacros()
         {
             MacroList.Children.Clear();
+        }
+        
+        void UpdateMacros()
+        {
+            ClearMacros();
 
             foreach (var macro in Macros)
             {
@@ -239,6 +257,30 @@ namespace ReiMacroRunner
                 macro.Method.Invoke(commandInstance, null);
             });
             MacroThread.Start();
+        }
+
+        private void OpenScriptsFolder_Click(object sender, RoutedEventArgs e)
+        {
+            var openFileDialog = new OpenFolderDialog()
+            {
+                Title = "Select scripts folder"
+            };
+
+            if (openFileDialog.ShowDialog() == true)
+            {
+                string filePath = openFileDialog.FolderName;
+
+                if (string.IsNullOrWhiteSpace(filePath))
+                {
+                    return;
+                }
+
+                Config.ScriptsFolderPath = filePath;
+
+                UpdateConfig();
+                ClearMacros();
+                LoadScripts();
+            }
         }
     }
 }

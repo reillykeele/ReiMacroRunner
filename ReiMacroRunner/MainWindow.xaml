@@ -23,7 +23,7 @@
 
         <Menu Grid.Row="0">
             <MenuItem Header="_File">
-                <MenuItem Header="_New"/>
+                <MenuItem Header="Open Scripts Folder" Click="OpenScriptsFolder_Click"/>
             </MenuItem>
             <MenuItem Header="_Edit">
 
