@@ -1,0 +1,58 @@
+@implements IDisposable
+@inject MacroService MacroService
+
+<section class="queue-panel">
+    <header class="panel-header">Queue</header>
+
+    @if (_queue.Count == 0)
+    {
+        <p class="empty">Nothing queued.</p>
+    }
+    else
+    {
+        <ol class="queue-list">
+            @foreach (var item in _queue)
+            {
+                <li @key="item.ItemId" class="queue-item @StatusClass(item.Status)">
+                    <span class="status-icon" title="@item.Status"></span>
+                    <span class="queue-item-name" title="@item.MacroId">@item.DisplayName</span>
+                    @if (item.Status == QueueItemStatus.Pending)
+                    {
+                        <button class="icon-btn" title="Remove"
+                                @onclick="() => MacroService.RemoveFromQueue(item.ItemId)">✕</button>
+                    }
+                </li>
+            }
+        </ol>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<QueueItem> _queue = [];
+
+    private static string StatusClass(QueueItemStatus status) => status switch
+    {
+        QueueItemStatus.Running => "is-running",
+        QueueItemStatus.Succeeded => "is-succeeded",
+        QueueItemStatus.Failed => "is-failed",
+        _ => "is-pending",
+    };
+
+    protected override void OnInitialized()
+    {
+        _queue = MacroService.Queue;
+        MacroService.QueueChanged += OnQueueChanged;
+    }
+
+    // Fires from the macro thread.
+    private void OnQueueChanged() => InvokeAsync(() =>
+    {
+        _queue = MacroService.Queue;
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        MacroService.QueueChanged -= OnQueueChanged;
+    }
+}

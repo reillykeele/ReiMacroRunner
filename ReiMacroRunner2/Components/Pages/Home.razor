@@ -7,13 +7,14 @@
 
 <div class="runner">
     <header class="toolbar">
-        <button class="btn" @onclick="ReloadScripts">Reload Scripts</button>
+        <button class="btn" @onclick="ReloadScripts" disabled="@MacroService.IsRunning">Reload Scripts</button>
         <button class="btn" @onclick="Console.Clear">Clear</button>
 
         <div class="scripts-path">
             <input class="input" placeholder="Scripts folder path"
                    @bind="ScriptsFolderPath" @bind:event="oninput" />
-            <button class="btn" @onclick="SaveScriptsFolder" disabled="@(!PathChanged)">Save</button>
+            <button class="btn" @onclick="SaveScriptsFolder"
+                    disabled="@(!PathChanged || MacroService.IsRunning)">Save</button>
         </div>
     </header>
 
@@ -27,14 +28,16 @@
             {
                 @foreach (var macro in MacroService.Macros)
                 {
-                    <button class="macro" title="@macro.Description"
-                            disabled="@MacroService.IsRunning"
+                    <button class="macro"
+                            title="@(MacroService.IsRunning ? "Add to queue" : "Run")"
                             @onclick="() => RunMacro(macro)">
                         @macro.Name
                     </button>
                 }
             }
         </nav>
+
+        <QueuePanel />
 
         <LogViewer />
     </div>
@@ -69,8 +72,11 @@
 
     private void RunMacro(Macro macro)
     {
-        Console.Clear();
-        MacroService.ExecuteMacro(macro);
+        // Only clear when starting a new run.
+        if (!MacroService.IsRunning)
+            Console.Clear();
+
+        MacroService.Enqueue(macro);
     }
 
     public void Dispose()

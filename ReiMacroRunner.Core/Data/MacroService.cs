@@ -14,6 +14,9 @@ namespace ReiMacroRunner.Data
         /// <summary>Triggered when <see cref="Macros"/> changes, or a macro starts/finishes.</summary>
         public event Action? MacrosChanged;
 
+        /// <summary>Triggered when <see cref="Queue"/> changes. May fire from the macro thread.</summary>
+        public event Action? QueueChanged;
+
         public string ConfigFilePath { get; }
         public Config Config { get; private set; } = new();
 
@@ -23,10 +26,25 @@ namespace ReiMacroRunner.Data
         private Assembly? _macroAssembly;
         private MacroAssemblyLoadContext? _macroAssemblyContext;
 
-        private Thread? _macroThread;
-        public bool IsRunning => _macroThread?.IsAlive == true;
+        private readonly Lock _queueLock = new();
+        private readonly List<QueueItem> _queue = [];
+        private bool _workerActive;
+
+        /// <summary>True while a queued macro is running or pending.</summary>
+        public bool IsRunning
+        {
+            get { lock (_queueLock) return _workerActive; }
+        }
 
         public Macro? RunningMacro { get; private set; }
+
+        /// <summary>Every item in the current run: finished, running and pending.</summary>
+        public IReadOnlyList<QueueItem> Queue
+        {
+            get { lock (_queueLock) return _queue.ToArray(); }
+        }
+
+        public Macro? FindMacro(string id) => _macros.FirstOrDefault(m => m.Id == id);
 
         public MacroService()
         {
@@ -87,6 +105,13 @@ namespace ReiMacroRunner.Data
         /// </summary>
         public void LoadScripts()
         {
+            // Can't unload the assembly a macro is running from.
+            if (IsRunning)
+            {
+                MacroLogger.LogInformation("Can't reload scripts while macros are running.");
+                return;
+            }
+
             var scriptsPath = Config.ScriptsFolderPath;
 
             if (string.IsNullOrEmpty(scriptsPath))
@@ -145,10 +170,22 @@ namespace ReiMacroRunner.Data
                 return;
             }
 
+            var seenIds = new HashSet<string>(StringComparer.Ordinal);
+
             foreach (var method in methods)
             {
+                var attribute = method.GetCustomAttribute<MacroAttribute>()!;
+                var id = attribute.Id ?? $"{method.DeclaringType?.FullName}.{method.Name}";
+
+                if (!seenIds.Add(id))
+                {
+                    MacroLogger.LogInformation($"Skipping \"{method.Name}\": another macro already has the ID \"{id}\".");
+                    continue;
+                }
+
                 _macros.Add(new Macro
                 {
+                    Id = id,
                     Name = Regex.Replace(method.Name, "(\\B[A-Z])", " $1"), // Camel-case to sentence
                     Description = "Macro",
                     Method = method
@@ -235,9 +272,7 @@ namespace ReiMacroRunner.Data
                 .ToArray();
         }
 
-        /// <summary>
-        /// Runs a macro on a dedicated background thread.
-        /// </summary>
+        /// <summary>Runs a macro only if nothing is running.</summary>
         public void ExecuteMacro(Macro macro)
         {
             if (IsRunning)
@@ -246,40 +281,138 @@ namespace ReiMacroRunner.Data
                 return;
             }
 
+            Enqueue(macro);
+        }
+
+        /// <summary>Adds a macro to the queue. If idle, clears the previous run and starts a new one.</summary>
+        public void Enqueue(Macro macro)
+        {
+            bool startWorker;
+            lock (_queueLock)
+            {
+                startWorker = !_workerActive;
+                if (startWorker)
+                    _queue.Clear();
+
+                _queue.Add(QueueItem.For(macro));
+                _workerActive = true;
+            }
+
+            QueueChanged?.Invoke();
+
+            if (startWorker)
+            {
+                var thread = new Thread(RunQueue) { IsBackground = true };
+                thread.SetApartmentState(ApartmentState.STA);
+                thread.Start();
+            }
+        }
+
+        /// <summary>Removes a pending item.</summary>
+        public void RemoveFromQueue(Guid itemId)
+        {
+            lock (_queueLock)
+            {
+                _queue.RemoveAll(i => i.ItemId == itemId && i.Status == QueueItemStatus.Pending);
+            }
+
+            QueueChanged?.Invoke();
+        }
+
+        /// <summary>Removes all pending items.</summary>
+        public void ClearQueue()
+        {
+            lock (_queueLock)
+            {
+                _queue.RemoveAll(i => i.Status == QueueItemStatus.Pending);
+            }
+
+            QueueChanged?.Invoke();
+        }
+
+        private void RunQueue()
+        {
+            while (true)
+            {
+                QueueItem item;
+                lock (_queueLock)
+                {
+                    var index = _queue.FindIndex(i => i.Status == QueueItemStatus.Pending);
+                    if (index < 0)
+                    {
+                        // Same lock as Enqueue, so a new item either runs here or starts a new worker.
+                        _workerActive = false;
+                        break;
+                    }
+
+                    item = _queue[index] = _queue[index] with { Status = QueueItemStatus.Running };
+                }
+
+                QueueChanged?.Invoke();
+
+                var macro = FindMacro(item.MacroId);
+                bool succeeded;
+                if (macro == null)
+                {
+                    MacroLogger.LogInformation($"Skipping \"{item.DisplayName}\": macro \"{item.MacroId}\" is no longer loaded.");
+                    succeeded = false;
+                }
+                else
+                {
+                    succeeded = RunMacro(macro);
+                }
+
+                SetStatus(item.ItemId, succeeded ? QueueItemStatus.Succeeded : QueueItemStatus.Failed);
+            }
+
+            RunningMacro = null;
+            MacrosChanged?.Invoke();
+            QueueChanged?.Invoke();
+        }
+
+        private void SetStatus(Guid itemId, QueueItemStatus status)
+        {
+            lock (_queueLock)
+            {
+                var index = _queue.FindIndex(i => i.ItemId == itemId);
+                if (index >= 0)
+                    _queue[index] = _queue[index] with { Status = status };
+            }
+
+            QueueChanged?.Invoke();
+        }
+
+        /// <summary>Runs a macro, logging any exception. Returns false if it failed.</summary>
+        private bool RunMacro(Macro macro)
+        {
             var declaringType = macro.Method.DeclaringType;
             if (declaringType == null)
             {
                 MacroLogger.LogInformation($"Could not resolve the declaring type for \"{macro.Name}\".");
-                return;
+                return false;
             }
 
             RunningMacro = macro;
             MacrosChanged?.Invoke();
 
-            _macroThread = new Thread(() =>
+            MacroLogger.LogInformation($"── {macro.Name} ──");
+
+            try
             {
-                try
-                {
-                    var instance = macro.Method.IsStatic ? null : Activator.CreateInstance(declaringType);
-                    macro.Method.Invoke(instance, null);
-                }
-                catch (TargetInvocationException ex)
-                {
-                    MacroLogger.LogInformation($"Macro threw: {ex.InnerException?.Message ?? ex.Message}");
-                }
-                catch (Exception ex)
-                {
-                    MacroLogger.LogInformation($"Macro failed to run: {ex.Message}");
-                }
-                finally
-                {
-                    RunningMacro = null;
-                    MacrosChanged?.Invoke();
-                }
-            });
-            _macroThread.SetApartmentState(ApartmentState.STA);
-            _macroThread.IsBackground = true;
-            _macroThread.Start();
+                var instance = macro.Method.IsStatic ? null : Activator.CreateInstance(declaringType);
+                macro.Method.Invoke(instance, null);
+                return true;
+            }
+            catch (TargetInvocationException ex)
+            {
+                MacroLogger.LogInformation($"Macro threw: {ex.InnerException?.Message ?? ex.Message}");
+                return false;
+            }
+            catch (Exception ex)
+            {
+                MacroLogger.LogInformation($"Macro failed to run: {ex.Message}");
+                return false;
+            }
         }
     }
 }
