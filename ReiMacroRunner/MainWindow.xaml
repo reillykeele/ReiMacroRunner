@@ -38,9 +38,7 @@
             <Button Content="Clear" Click="ClearLog_Click" Margin="0,0,6,0"/>
         </StackPanel>
 
-        <StackPanel x:Name="MacroList" Grid.Row="2" Background="#0DFFFFFF">
-            <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Generate Projects" VerticalContentAlignment="Stretch" VerticalAlignment="Stretch"/>
-        </StackPanel>
+        <StackPanel x:Name="MacroList" Grid.Row="2" MinWidth="180" Background="#0DFFFFFF"/>
         <Controls:LogViewerControl x:Name="LogViewer" Grid.Row="2" Grid.Column="1"/>
 
     </Grid>

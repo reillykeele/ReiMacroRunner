@@ -1,0 +1,52 @@
+@implements IDisposable
+@inject MacroConsole Console
+@inject IJSRuntime JS
+
+<div class="log-viewer" @ref="_scroller">
+    <pre class="log-output">@string.Join('\n', _lines)</pre>
+</div>
+
+@code {
+    private ElementReference _scroller;
+    private IReadOnlyList<string> _lines = [];
+
+    // Macros can emit output faster than Blazor can render; coalesce so a chatty
+    // script queues one re-render rather than one per line.
+    private int _renderQueued;
+    private bool _shouldScroll;
+
+    protected override void OnInitialized()
+    {
+        _lines = Console.Lines;
+        Console.Changed += OnConsoleChanged;
+    }
+
+    private void OnConsoleChanged()
+    {
+        if (Interlocked.Exchange(ref _renderQueued, 1) == 1)
+            return;
+
+        // Changed fires from the macro's background thread, so hop to the renderer.
+        _ = InvokeAsync(() =>
+        {
+            Interlocked.Exchange(ref _renderQueued, 0);
+            _lines = Console.Lines;
+            _shouldScroll = true;
+            StateHasChanged();
+        });
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_shouldScroll && !firstRender)
+            return;
+
+        _shouldScroll = false;
+        await JS.InvokeVoidAsync("reiMacroRunner.scrollToEnd", _scroller);
+    }
+
+    public void Dispose()
+    {
+        Console.Changed -= OnConsoleChanged;
+    }
+}

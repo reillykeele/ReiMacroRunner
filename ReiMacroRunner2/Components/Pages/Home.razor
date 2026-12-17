@@ -1,5 +1,80 @@
 @page "/"
+@implements IDisposable
+@inject MacroService MacroService
+@inject MacroConsole Console
 
-<h1>Hello, world!</h1>
+<PageTitle>Rei Macro Runner</PageTitle>
 
-Welcome to your new app.
+<div class="runner">
+    <header class="toolbar">
+        <button class="btn" @onclick="ReloadScripts">Reload Scripts</button>
+        <button class="btn" @onclick="Console.Clear">Clear</button>
+
+        <div class="scripts-path">
+            <input class="input" placeholder="Scripts folder path"
+                   @bind="ScriptsFolderPath" @bind:event="oninput" />
+            <button class="btn" @onclick="SaveScriptsFolder" disabled="@(!PathChanged)">Save</button>
+        </div>
+    </header>
+
+    <div class="body">
+        <nav class="macro-list">
+            @if (MacroService.Macros.Count == 0)
+            {
+                <p class="empty">No macros loaded.</p>
+            }
+            else
+            {
+                @foreach (var macro in MacroService.Macros)
+                {
+                    <button class="macro" title="@macro.Description"
+                            disabled="@MacroService.IsRunning"
+                            @onclick="() => RunMacro(macro)">
+                        @macro.Name
+                    </button>
+                }
+            }
+        </nav>
+
+        <LogViewer />
+    </div>
+</div>
+
+@code {
+    private string ScriptsFolderPath = string.Empty;
+
+    private bool PathChanged =>
+        ScriptsFolderPath != MacroService.Config.ScriptsFolderPath;
+
+    protected override void OnInitialized()
+    {
+        MacroService.MacrosChanged += OnMacrosChanged;
+
+        // Deferred until now so the console is subscribed and captures the load output.
+        MacroService.EnsureLoaded();
+
+        ScriptsFolderPath = MacroService.Config.ScriptsFolderPath;
+    }
+
+    private void OnMacrosChanged() => InvokeAsync(StateHasChanged);
+
+    private void ReloadScripts() => MacroService.LoadScripts();
+
+    private void SaveScriptsFolder()
+    {
+        MacroService.Config.ScriptsFolderPath = ScriptsFolderPath;
+        MacroService.SaveConfig();
+        MacroService.LoadScripts();
+    }
+
+    private void RunMacro(Macro macro)
+    {
+        Console.Clear();
+        MacroService.ExecuteMacro(macro);
+    }
+
+    public void Dispose()
+    {
+        MacroService.MacrosChanged -= OnMacrosChanged;
+    }
+}
